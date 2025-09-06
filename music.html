@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reproductor de Música</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+        }
+        .container {
+            background-color: #1f2937;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 28rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .view-section {
+            width: 100%;
+        }
+        .song-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .song-item:hover {
+            background-color: #2d3748;
+        }
+        .song-art {
+            width: 100%;
+            padding-top: 100%; /* Para crear un cuadrado */
+            position: relative;
+            background-color: #2d3748;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            margin-bottom: 0.5rem;
+        }
+        .song-art svg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 50%;
+            height: 50%;
+        }
+        .progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background-color: #4b5563;
+            border-radius: 9999px;
+            cursor: pointer;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: #10b981;
+            border-radius: 9999px;
+            transition: width 0.1s linear;
+        }
+    </style>
+</head>
+<body class="bg-gray-900">
+
+    <div class="container">
+
+        <!-- Vista de la Lista de Canciones -->
+        <div id="song-list-view" class="view-section">
+            <h1 class="text-3xl font-bold mb-6 text-center">Mi Música</h1>
+            <ul id="song-list" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <!-- Las canciones se añadirán aquí con JavaScript -->
+            </ul>
+            <label for="music-file" class="block w-full cursor-pointer bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 mt-6 text-center">
+                Cargar nueva canción
+            </label>
+            <input type="file" id="music-file" accept="audio/*" class="hidden">
+        </div>
+
+        <!-- Vista del Reproductor de Música -->
+        <div id="player-view" class="view-section hidden">
+            <audio id="audio-player"></audio>
+            
+            <button id="back-btn" class="mb-6 text-gray-400 hover:text-white transition-colors duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </button>
+            
+            <!-- Album Art -->
+            <div class="relative w-48 h-48 mb-6">
+                <img id="album-art" src="https://placehold.co/200x200/4a5568/a0aec0?text=Tu+Musica" alt="Album Art" class="w-full h-full rounded-lg shadow-lg">
+            </div>
+
+            <!-- Song Info -->
+            <div class="text-center mb-6">
+                <h2 id="song-title" class="text-2xl font-bold text-white truncate"></h2>
+                <p id="song-artist" class="text-gray-400"></p>
+            </div>
+
+            <!-- Playback Controls -->
+            <div class="flex items-center justify-center space-x-6 mb-6">
+                <button id="play-pause-btn" class="bg-white text-gray-800 p-4 rounded-full shadow-lg hover:bg-gray-200 transition-colors duration-200">
+                    <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                    </svg>
+                    <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full mb-2">
+                <div id="progress-container" class="progress-bar-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-400 mt-2">
+                    <span id="current-time">0:00</span>
+                    <span id="duration">0:00</span>
+                </div>
+            </div>
+            
+            <!-- Volume Control -->
+            <div class="flex items-center w-full space-x-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.383 3.017a1 1 0 01.996 0l7 4a1 1 0 01.621.848v3.31a1 1 0 01-.621.848l-7 4a1 1 0 01-.996 0l-7-4A1 1 0 012 12.162V8.69a1 1 0 01.621-.848l7-4zM8 9a1 1 0 11-2 0 1 1 0 012 0zm3-1a1 1 0 100 2h1a1 1 0 100-2h-1z" clip-rule="evenodd" />
+                </svg>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5" class="w-full h-1 bg-gray-500 rounded-lg appearance-none cursor-pointer">
+            </div>
+            <p id="message" class="text-red-400 text-sm h-6 mt-4"></p>
+        </div>
+    </div>
+
+    <script>
+        // Obtener los elementos del DOM
+        const songListView = document.getElementById('song-list-view');
+        const playerView = document.getElementById('player-view');
+        const songListEl = document.getElementById('song-list');
+        const backBtn = document.getElementById('back-btn');
+        const musicFileInput = document.getElementById('music-file');
+        const audioPlayer = document.getElementById('audio-player');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playIcon = document.getElementById('play-icon');
+        const pauseIcon = document.getElementById('pause-icon');
+        const progressBarContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationEl = document.getElementById('duration');
+        const volumeSlider = document.getElementById('volume-slider');
+        const songTitleEl = document.getElementById('song-title');
+        const songArtistEl = document.getElementById('song-artist');
+        const messageEl = document.getElementById('message');
+        
+        // Estado de la reproducción
+        let isPlaying = false;
+        let songs = []; // Lista de canciones cargadas
+
+        // Función para formatear el tiempo
+        const formatTime = (seconds) => {
+            const minutes = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+        };
+
+        // Función para renderizar la lista de canciones
+        const renderSongList = () => {
+            songListEl.innerHTML = '';
+            songs.forEach((song, index) => {
+                const songItem = document.createElement('li');
+                songItem.className = 'song-item';
+                songItem.dataset.index = index;
+                songItem.innerHTML = `
+                    <div class="song-art">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c-3.866 0-7 2.239-7 5s3.134 5 7 5 7-2.239 7-5 3.134-5 7-5z" />
+                        </svg>
+                    </div>
+                    <div class="text-center w-full">
+                        <div class="text-sm font-bold truncate">${song.title}</div>
+                        <div class="text-xs text-gray-400 truncate">${song.artist}</div>
+                    </div>
+                `;
+                songItem.addEventListener('click', () => {
+                    playSong(index);
+                });
+                songListEl.appendChild(songItem);
+            });
+        };
+
+        // Función para reproducir una canción
+        const playSong = (index) => {
+            const song = songs[index];
+            if (!song) return;
+            
+            audioPlayer.src = song.url;
+            audioPlayer.load();
+            
+            songTitleEl.textContent = song.title;
+            songArtistEl.textContent = song.artist;
+
+            songListView.classList.add('hidden');
+            playerView.classList.remove('hidden');
+
+            // Mostrar un mensaje para guiar al usuario
+            messageEl.textContent = "Haz clic en el botón de Play para empezar.";
+            isPlaying = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+        };
+
+        // Cargar canciones desde el input de archivo
+        musicFileInput.addEventListener('change', (event) => {
+            messageEl.textContent = '';
+            const files = event.target.files;
+            if (!files || files.length === 0) {
+                return;
+            }
+
+            for (const file of files) {
+                if (!file.type.startsWith('audio/')) {
+                    messageEl.textContent = 'Algunos archivos no son de audio y no se cargarán.';
+                    continue;
+                }
+
+                const newSong = {
+                    title: file.name.split('.').slice(0, -1).join('.'),
+                    artist: 'Local',
+                    url: URL.createObjectURL(file)
+                };
+                
+                songs.push(newSong);
+            }
+            renderSongList();
+        });
+
+        // Escuchar el botón de reproducir/pausar
+        playPauseBtn.addEventListener('click', () => {
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                isPlaying = true;
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                messageEl.textContent = ""; // Limpiar mensaje
+            } else {
+                audioPlayer.pause();
+                isPlaying = false;
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+            }
+        });
+
+        // Actualizar la barra de progreso
+        audioPlayer.addEventListener('timeupdate', () => {
+            const progress = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+            progressBar.style.width = `${progress}%`;
+            currentTimeEl.textContent = formatTime(audioPlayer.currentTime);
+        });
+
+        // Actualizar la duración total
+        audioPlayer.addEventListener('loadedmetadata', () => {
+            durationEl.textContent = formatTime(audioPlayer.duration);
+        });
+
+        // Manejar el clic en la barra de progreso para "buscar"
+        progressBarContainer.addEventListener('click', (event) => {
+            const width = progressBarContainer.clientWidth;
+            const clickX = event.offsetX;
+            const duration = audioPlayer.duration;
+            audioPlayer.currentTime = (clickX / width) * duration;
+        });
+
+        // Controlar el volumen
+        volumeSlider.addEventListener('input', () => {
+            audioPlayer.volume = volumeSlider.value;
+        });
+        
+        // Manejar el final de la canción
+        audioPlayer.addEventListener('ended', () => {
+            isPlaying = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            progressBar.style.width = '0%';
+        });
+        
+        // Manejar el botón de regresar
+        backBtn.addEventListener('click', () => {
+            songListView.classList.remove('hidden');
+            playerView.classList.add('hidden');
+            audioPlayer.pause(); // Detener la reproducción al regresar
+            isPlaying = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            messageEl.textContent = "";
+        });
+
+    </script>
+</body>
+</html>
